@@ -49,8 +49,9 @@ import {
 import { buildSampleDataset } from './lib/sampleData';
 import {
   BASE_DATASET_ID,
+  OLD_BASE_DATASET_IDS,
   isBaseDataDismissed,
-  loadBaseKanbanDataset,
+  loadDefaultBinDataset,
   setBaseDataDismissed,
 } from './lib/baseData';
 import { useTheme } from './hooks/useTheme';
@@ -157,7 +158,8 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
   }, []);
 
-  // Load persisted data on startup, seeding bundled Kanban CSV on first launch
+  // Load persisted data on startup, removing any discarded legacy default CSV
+  // and seeding the new default Bin Location CSV when appropriate
   useEffect(() => {
     let active = true;
     loadAllData()
@@ -165,9 +167,24 @@ export default function App() {
         if (!active) return;
         setStorageEngine(res.storageEngine);
 
-        if (res.datasets.length === 0 && res.items.length === 0 && !isBaseDataDismissed()) {
+        // Discard previous built-in CSV from existing browser storage if present
+        const legacyIds = new Set<string>(OLD_BASE_DATASET_IDS);
+        const foundLegacy = res.datasets.filter((d) => legacyIds.has(d.id));
+        let currentDatasets = res.datasets;
+        let currentItems = res.items;
+
+        if (foundLegacy.length > 0) {
+          for (const legacyDs of foundLegacy) {
+            await deleteDatasetById(legacyDs.id);
+          }
+          if (!active) return;
+          currentDatasets = currentDatasets.filter((d) => !legacyIds.has(d.id));
+          currentItems = currentItems.filter((i) => !legacyIds.has(i.datasetId));
+        }
+
+        if (currentDatasets.length === 0 && currentItems.length === 0 && !isBaseDataDismissed()) {
           try {
-            const { dataset, items: baseItems } = await loadBaseKanbanDataset();
+            const { dataset, items: baseItems } = await loadDefaultBinDataset();
             if (!active) return;
             await saveDatasetBatch(dataset, baseItems, false);
             if (!active) return;
@@ -179,8 +196,8 @@ export default function App() {
             setItems([]);
           }
         } else {
-          setDatasets(res.datasets);
-          setItems(res.items);
+          setDatasets(currentDatasets);
+          setItems(currentItems);
         }
         setIsLoaded(true);
       })
@@ -445,12 +462,12 @@ export default function App() {
     showToast(`Loaded ${sampleItems.length} sample warehouse items`);
   };
 
-  // Explicit restore of bundled Kanban CSV base data
+  // Explicit restore of bundled default Bin Location CSV
   const handleRestoreBaseData = useCallback(async () => {
     setIsLoadingBaseData(true);
     try {
       setBaseDataDismissed(false);
-      const { dataset, items: baseItems } = await loadBaseKanbanDataset();
+      const { dataset, items: baseItems } = await loadDefaultBinDataset();
       await deleteDatasetById(BASE_DATASET_ID);
       await saveDatasetBatch(dataset, baseItems, false);
       setDatasets((prev) => [dataset, ...prev.filter((d) => d.id !== BASE_DATASET_ID)]);
@@ -459,9 +476,9 @@ export default function App() {
       setDatasetFilter(null);
       setZoneFilter(null);
       setActiveTab('find');
-      showToast(`Loaded ${baseItems.length.toLocaleString()} items from base Kanban list`);
+      showToast(`Loaded ${baseItems.length.toLocaleString()} items from default bin list`);
     } catch {
-      showToast('Could not load built-in Kanban CSV', 'error');
+      showToast('Could not load default bin location CSV', 'error');
     } finally {
       setIsLoadingBaseData(false);
     }
@@ -639,11 +656,11 @@ export default function App() {
   const handleRequestDeleteDataset = (ds: DatasetRecord) => {
     const isBase = Boolean(ds.isBaseData) || ds.id === BASE_DATASET_ID;
     setConfirmState({
-      title: isBase ? 'Discard base Kanban data?' : 'Delete imported file?',
+      title: isBase ? 'Discard default bin data?' : 'Delete imported file?',
       message: isBase
         ? `Remove "${ds.fileName}" (${ds.itemCount.toLocaleString()} items) from offline memory. You can restore it anytime from Memory & Files or load a new file.`
         : `Remove "${ds.fileName}" and its ${ds.itemCount.toLocaleString()} items from device memory.`,
-      confirmLabel: isBase ? 'Discard Base Data' : 'Delete File',
+      confirmLabel: isBase ? 'Discard Default Data' : 'Delete File',
       onConfirm: async () => {
         await deleteDatasetById(ds.id);
         if (isBase) setBaseDataDismissed(true);
@@ -653,7 +670,7 @@ export default function App() {
         setSelectedItemId(null);
         setMobileDetailOpen(false);
         setConfirmState(null);
-        showToast(isBase ? 'Base Kanban data discarded' : `Deleted ${ds.fileName}`);
+        showToast(isBase ? 'Default bin data discarded' : `Deleted ${ds.fileName}`);
       },
     });
   };

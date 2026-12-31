@@ -161,7 +161,7 @@ export const MemoryFilesTab: React.FC<MemoryFilesTabProps> = ({
           {!hasBaseDataset && (
             <div className="mb-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131C2E] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-sm text-slate-700 dark:text-slate-300">
-                Built-in Kanban CSV base data is not currently loaded.
+                Built-in default bin location list is not currently loaded.
               </div>
               <button
                 type="button"
@@ -182,7 +182,7 @@ export const MemoryFilesTab: React.FC<MemoryFilesTabProps> = ({
                 No files stored in memory yet.
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Import an .xlsx, .csv, .tsv, or .txt inventory file, or restore the default Kanban data above.
+                Import an .xlsx, .csv, .tsv, or .txt inventory file, or restore the default bin location data above.
               </p>
             </div>
           ) : (

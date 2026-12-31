@@ -113,7 +113,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                 className="min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-lg text-sm font-semibold text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 disabled:opacity-50 transition-colors whitespace-nowrap"
               >
                 <RotateCcw className="w-4 h-4 shrink-0" />
-                <span>{isLoadingBaseData ? 'Loading…' : 'Restore base Kanban list'}</span>
+                <span>{isLoadingBaseData ? 'Loading…' : 'Restore default bin list'}</span>
               </button>
             )}
             <button

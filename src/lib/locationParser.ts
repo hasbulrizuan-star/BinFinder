@@ -42,14 +42,18 @@ function inferLabelFromToken(token: string, index: number, total: number): strin
 }
 
 export function extractZone(rawLocation: string): string {
-  const cleaned = rawLocation.trim().replace(/[-/\\._\s]+$/, '');
+  const cleaned = rawLocation.trim().replace(/[-/\\._,\s]+$/, '');
   if (!cleaned) return 'Unassigned';
 
   if (/^not\s+in\s+database$/i.test(cleaned)) {
     return 'Not in Database';
   }
-  if (/^(n\/?a|none|unassigned|unknown|tbd)$/i.test(cleaned)) {
+  if (/^(n\/?a|none|unassigned|unknown|tbd|#name\?|#ref!|#value!)$/i.test(cleaned)) {
     return 'Unassigned';
+  }
+
+  if (/^blue\s*r(?:ac)?k/i.test(cleaned)) {
+    return 'BLUE RACK';
   }
 
   // Pattern 1: Explicit keyword like "Zone C Rack 4 Bin 12" or "Aisle 3 Bay B"
@@ -60,9 +64,9 @@ export function extractZone(rawLocation: string): string {
     return `${prefix} ${val}`;
   }
 
-  // Pattern 2: Delimited code like "A-02-S4", "WH1/B/04/02", "C_14_02", "R04.B12", "K4-L2-B2"
-  const hasCodeDelimiter = /[-/\\._]/.test(cleaned);
-  const parts = cleaned.split(/[-/\\._\s]+/).filter(Boolean);
+  // Pattern 2: Delimited code like "A-02-S4", "WH1/B/04/02", "E,K3-L1-B3", "PROD+K3-L1"
+  const hasCodeDelimiter = /[-/\\._,+]/.test(cleaned);
+  const parts = cleaned.split(/[-/\\._,+\s]+/).filter(Boolean);
   if (parts.length >= 2) {
     const first = parts[0].toUpperCase();
     if (/^WH\d+$/i.test(first) && parts[1]) {
@@ -76,7 +80,6 @@ export function extractZone(rawLocation: string): string {
       return `Aisle ${first}`;
     }
     if (hasCodeDelimiter && /^[A-Z]{1,3}$/.test(first)) {
-      // Avoid turning "CAC-ROOM" into "Zone CAC"
       if (first.length <= 2) return `Zone ${first}`;
       return first;
     }

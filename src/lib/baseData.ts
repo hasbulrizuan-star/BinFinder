@@ -7,9 +7,10 @@ import {
 } from './fileParser';
 import { countUniqueLocations } from './search';
 
-export const BASE_DATASET_ID = 'base-kanban-csv';
-export const BASE_DATA_FILE_NAME = 'kanban_16611a8c.csv';
-export const BASE_DATA_DISMISSED_KEY = 'binfinder-base-data-dismissed';
+export const OLD_BASE_DATASET_IDS = ['base-kanban-csv'] as const;
+export const BASE_DATASET_ID = 'base-bin-location-default-csv';
+export const BASE_DATA_FILE_NAME = 'Bin_Location_Default_37ca5a3e.csv';
+export const BASE_DATA_DISMISSED_KEY = 'binfinder-default-bin-csv-dismissed';
 
 export function getBaseDataUrl(): string {
   const base = import.meta.env.BASE_URL || '/';
@@ -37,32 +38,31 @@ export function setBaseDataDismissed(dismissed: boolean): void {
   }
 }
 
-export async function loadBaseKanbanDataset(): Promise<{
+export async function loadDefaultBinDataset(): Promise<{
   dataset: DatasetRecord;
   items: InventoryItem[];
 }> {
   const response = await fetch(getBaseDataUrl());
   if (!response.ok) {
-    throw new Error(`Failed to load base inventory CSV (${response.status})`);
+    throw new Error(`Failed to load default bin location CSV (${response.status})`);
   }
 
   const csvText = await response.text();
   const workbook = parseTextContent(csvText, BASE_DATA_FILE_NAME, 'CSV');
   const sheet = workbook.sheets[0];
   if (!sheet) {
-    throw new Error('Base inventory CSV contained no readable sheets');
+    throw new Error('Default bin location CSV contained no readable sheets');
   }
 
   const headerRowIdx = sheet.detectedHeaderRow >= 0 ? sheet.detectedHeaderRow : 0;
   const headerRow = sheet.rows[headerRowIdx] ?? [];
 
-  // Prefer deterministic mapping for the bundled Material,Description,Location schema,
-  // falling back to autoMapColumns if headers ever differ.
+  // Deterministic mapping for Material, Material description, Bin (with fallback)
   let mappings: ColumnMapping[];
   const normHeaders = headerRow.map((h) => h.trim().toLowerCase());
-  const matIdx = normHeaders.indexOf('material');
-  const descIdx = normHeaders.indexOf('description');
-  const locIdx = normHeaders.indexOf('location');
+  const matIdx = normHeaders.findIndex((h) => h === 'material' || h === 'part number' || h === 'sku');
+  const descIdx = normHeaders.findIndex((h) => h === 'material description' || h === 'description');
+  const locIdx = normHeaders.findIndex((h) => h === 'bin' || h === 'location');
 
   if (matIdx >= 0 && descIdx >= 0 && locIdx >= 0) {
     mappings = headerRow.map((header, colIndex) => {
