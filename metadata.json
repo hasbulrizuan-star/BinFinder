@@ -1,0 +1,6 @@
+{
+  "name": "BinFinder",
+  "description": "Offline-first warehouse inventory locator PWA. Import Excel (.xlsx), CSV, TSV, and TXT files directly into browser memory and find item bin locations instantly.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
